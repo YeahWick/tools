@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Calendar Color Planner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            height: calc(100vh - 40px);
+        }
+
+        .calendar-section {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .control-panel, .chat-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .year-calendar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .month {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 10px;
+            background: #fafafa;
+        }
+
+        .month-header {
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .day-label {
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.8em;
+            color: #666;
+            padding: 5px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .day:hover {
+            transform: scale(1.1);
+            border-color: #667eea;
+        }
+
+        .day.empty {
+            cursor: default;
+        }
+
+        .day.empty:hover {
+            transform: none;
+            border-color: transparent;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .control-group input[type="color"] {
+            width: 100%;
+            height: 40px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .control-group input[type="text"],
+        .control-group input[type="password"],
+        .control-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+            margin-top: 5px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .repeat-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #fafafa;
+            min-height: 200px;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            max-width: 85%;
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.assistant {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .message.system {
+            background: #fff3cd;
+            color: #856404;
+            font-size: 0.85em;
+            max-width: 100%;
+        }
+
+        .chat-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input-group input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .chat-input-group button {
+            width: auto;
+            padding: 10px 20px;
+            margin-top: 0;
+        }
+
+        .legend {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+
+        .legend-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.85em;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+
+        .settings-toggle {
+            font-size: 0.85em;
+            margin-bottom: 10px;
+            padding: 5px;
+        }
+
+        .api-settings {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+
+        .api-settings.collapsed {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="calendar-section">
+            <h1>🗓️ AI Calendar Color Planner 2026</h1>
+            <div id="yearCalendar" class="year-calendar"></div>
+        </div>
+
+        <div class="sidebar">
+            <div class="control-panel">
+                <h2>Controls</h2>
+
+                <div class="control-group">
+                    <label>Select Color:</label>
+                    <input type="color" id="colorPicker" value="#ff6b6b">
+                </div>
+
+                <div class="control-group">
+                    <label>Repeat Pattern:</label>
+                    <select id="repeatPattern">
+                        <option value="none">None (Manual)</option>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="fortnightly">Fortnightly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+
+                <div class="control-group" id="dayOfWeekGroup" style="display: none;">
+                    <label>Day of Week:</label>
+                    <select id="dayOfWeek">
+                        <option value="0">Sunday</option>
+                        <option value="1">Monday</option>
+                        <option value="2">Tuesday</option>
+                        <option value="3">Wednesday</option>
+                        <option value="4">Thursday</option>
+                        <option value="5">Friday</option>
+                        <option value="6">Saturday</option>
+                    </select>
+                </div>
+
+                <div class="control-group" id="startDateGroup" style="display: none;">
+                    <label>Start Date (for fortnight):</label>
+                    <input type="date" id="startDate" value="2026-01-01">
+                </div>
+
+                <button id="applyPattern">Apply Pattern</button>
+                <button id="clearAll">Clear All Colors</button>
+
+                <div class="legend">
+                    <div class="legend-title">Color Legend:</div>
+                    <div id="legendItems" class="legend-items">
+                        <span style="font-size: 0.85em; color: #999;">Select days to add colors</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-panel">
+                <h2>AI Assistant</h2>
+
+                <button class="settings-toggle" id="settingsToggle">⚙️ API Settings</button>
+
+                <div class="api-settings" id="apiSettings">
+                    <div class="control-group">
+                        <label>API URL:</label>
+                        <input type="text" id="apiUrl" placeholder="https://openrouter.ai/api/v1/chat/completions" value="https://openrouter.ai/api/v1/chat/completions">
+                    </div>
+
+                    <div class="control-group">
+                        <label>API Key:</label>
+                        <input type="password" id="apiKey" placeholder="Enter your API key">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Model (Optional):</label>
+                        <input type="text" id="modelName" placeholder="e.g., anthropic/claude-3.5-sonnet" value="anthropic/claude-3.5-sonnet">
+                    </div>
+                </div>
+
+                <div class="chat-messages" id="chatMessages"></div>
+
+                <div class="chat-input-group">
+                    <input type="text" id="chatInput" placeholder="Ask AI to color days... e.g., 'Color all Mondays red'">
+                    <button id="sendChat">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Calendar Data
+        const calendar = {
+            year: 2026,
+            coloredDays: {}, // format: "2026-01-15": "#ff6b6b"
+
+            init() {
+                this.loadFromStorage();
+                this.renderCalendar();
+                this.attachEventListeners();
+                this.loadApiSettings();
+            },
+
+            renderCalendar() {
+                const container = document.getElementById('yearCalendar');
+                container.innerHTML = '';
+
+                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                                   'July', 'August', 'September', 'October', 'November', 'December'];
+                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+                for (let month = 0; month < 12; month++) {
+                    const monthDiv = document.createElement('div');
+                    monthDiv.className = 'month';
+
+                    const header = document.createElement('div');
+                    header.className = 'month-header';
+                    header.textContent = monthNames[month];
+                    monthDiv.appendChild(header);
+
+                    const grid = document.createElement('div');
+                    grid.className = 'calendar-grid';
+
+                    // Add day labels
+                    dayNames.forEach(day => {
+                        const label = document.createElement('div');
+                        label.className = 'day-label';
+                        label.textContent = day;
+                        grid.appendChild(label);
+                    });
+
+                    // Get first day of month and days in month
+                    const firstDay = new Date(this.year, month, 1).getDay();
+                    const daysInMonth = new Date(this.year, month + 1, 0).getDate();
+
+                    // Add empty cells for days before month starts
+                    for (let i = 0; i < firstDay; i++) {
+                        const empty = document.createElement('div');
+                        empty.className = 'day empty';
+                        grid.appendChild(empty);
+                    }
+
+                    // Add day cells
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const dayCell = document.createElement('div');
+                        dayCell.className = 'day';
+                        dayCell.textContent = day;
+
+                        const dateStr = `${this.year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        dayCell.dataset.date = dateStr;
+
+                        if (this.coloredDays[dateStr]) {
+                            dayCell.style.backgroundColor = this.coloredDays[dateStr];
+                            const rgb = this.hexToRgb(this.coloredDays[dateStr]);
+                            const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
+                            dayCell.style.color = brightness > 128 ? '#000' : '#fff';
+                        }
+
+                        dayCell.addEventListener('click', (e) => this.handleDayClick(e));
+                        grid.appendChild(dayCell);
+                    }
+
+                    monthDiv.appendChild(grid);
+                    container.appendChild(monthDiv);
+                }
+
+                this.updateLegend();
+            },
+
+            handleDayClick(e) {
+                const dateStr = e.target.dataset.date;
+                const currentColor = document.getElementById('colorPicker').value;
+
+                if (this.coloredDays[dateStr] === currentColor) {
+                    delete this.coloredDays[dateStr];
+                } else {
+                    this.coloredDays[dateStr] = currentColor;
+                }
+
+                this.saveToStorage();
+                this.renderCalendar();
+            },
+
+            setDayColor(dateStr, color) {
+                if (color) {
+                    this.coloredDays[dateStr] = color;
+                } else {
+                    delete this.coloredDays[dateStr];
+                }
+                this.saveToStorage();
+                this.renderCalendar();
+            },
+
+            applyPattern() {
+                const pattern = document.getElementById('repeatPattern').value;
+                const color = document.getElementById('colorPicker').value;
+
+                if (pattern === 'none') {
+                    alert('Please select a repeat pattern');
+                    return;
+                }
+
+                const dayOfWeek = parseInt(document.getElementById('dayOfWeek').value);
+                const startDate = new Date(document.getElementById('startDate').value);
+
+                for (let month = 0; month < 12; month++) {
+                    const daysInMonth = new Date(this.year, month + 1, 0).getDate();
+
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = new Date(this.year, month, day);
+                        const dateStr = `${this.year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                        if (pattern === 'daily') {
+                            this.coloredDays[dateStr] = color;
+                        } else if (pattern === 'weekly' && date.getDay() === dayOfWeek) {
+                            this.coloredDays[dateStr] = color;
+                        } else if (pattern === 'fortnightly') {
+                            const diffTime = date - startDate;
+                            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                            if (date.getDay() === dayOfWeek && diffDays >= 0 && diffDays % 14 === 0) {
+                                this.coloredDays[dateStr] = color;
+                            }
+                        } else if (pattern === 'monthly' && day === 1) {
+                            this.coloredDays[dateStr] = color;
+                        }
+                    }
+                }
+
+                this.saveToStorage();
+                this.renderCalendar();
+            },
+
+            clearAll() {
+                if (confirm('Clear all colored days?')) {
+                    this.coloredDays = {};
+                    this.saveToStorage();
+                    this.renderCalendar();
+                }
+            },
+
+            updateLegend() {
+                const legendContainer = document.getElementById('legendItems');
+                const colors = new Set(Object.values(this.coloredDays));
+
+                if (colors.size === 0) {
+                    legendContainer.innerHTML = '<span style="font-size: 0.85em; color: #999;">Select days to add colors</span>';
+                    return;
+                }
+
+                legendContainer.innerHTML = '';
+                colors.forEach(color => {
+                    const count = Object.values(this.coloredDays).filter(c => c === color).length;
+                    const item = document.createElement('div');
+                    item.className = 'legend-item';
+                    item.innerHTML = `
+                        <div class="legend-color" style="background-color: ${color}"></div>
+                        <span>${count} days</span>
+                    `;
+                    legendContainer.appendChild(item);
+                });
+            },
+
+            hexToRgb(hex) {
+                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                return result ? {
+                    r: parseInt(result[1], 16),
+                    g: parseInt(result[2], 16),
+                    b: parseInt(result[3], 16)
+                } : null;
+            },
+
+            saveToStorage() {
+                localStorage.setItem('calendarColoredDays', JSON.stringify(this.coloredDays));
+            },
+
+            loadFromStorage() {
+                const saved = localStorage.getItem('calendarColoredDays');
+                if (saved) {
+                    this.coloredDays = JSON.parse(saved);
+                }
+            },
+
+            loadApiSettings() {
+                const apiKey = localStorage.getItem('calendarApiKey');
+                const apiUrl = localStorage.getItem('calendarApiUrl');
+                const modelName = localStorage.getItem('calendarModelName');
+
+                if (apiKey) document.getElementById('apiKey').value = apiKey;
+                if (apiUrl) document.getElementById('apiUrl').value = apiUrl;
+                if (modelName) document.getElementById('modelName').value = modelName;
+            },
+
+            saveApiSettings() {
+                const apiKey = document.getElementById('apiKey').value;
+                const apiUrl = document.getElementById('apiUrl').value;
+                const modelName = document.getElementById('modelName').value;
+
+                localStorage.setItem('calendarApiKey', apiKey);
+                localStorage.setItem('calendarApiUrl', apiUrl);
+                localStorage.setItem('calendarModelName', modelName);
+            },
+
+            attachEventListeners() {
+                document.getElementById('repeatPattern').addEventListener('change', (e) => {
+                    const value = e.target.value;
+                    const dayGroup = document.getElementById('dayOfWeekGroup');
+                    const startGroup = document.getElementById('startDateGroup');
+
+                    if (value === 'weekly' || value === 'fortnightly') {
+                        dayGroup.style.display = 'block';
+                    } else {
+                        dayGroup.style.display = 'none';
+                    }
+
+                    if (value === 'fortnightly') {
+                        startGroup.style.display = 'block';
+                    } else {
+                        startGroup.style.display = 'none';
+                    }
+                });
+
+                document.getElementById('applyPattern').addEventListener('click', () => this.applyPattern());
+                document.getElementById('clearAll').addEventListener('click', () => this.clearAll());
+
+                document.getElementById('settingsToggle').addEventListener('click', () => {
+                    const settings = document.getElementById('apiSettings');
+                    settings.classList.toggle('collapsed');
+                });
+
+                document.getElementById('apiKey').addEventListener('change', () => this.saveApiSettings());
+                document.getElementById('apiUrl').addEventListener('change', () => this.saveApiSettings());
+                document.getElementById('modelName').addEventListener('change', () => this.saveApiSettings());
+            }
+        };
+
+        // Chat System
+        const chat = {
+            messages: [],
+
+            init() {
+                document.getElementById('sendChat').addEventListener('click', () => this.sendMessage());
+                document.getElementById('chatInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendMessage();
+                });
+            },
+
+            addMessage(role, content) {
+                const messagesDiv = document.getElementById('chatMessages');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${role}`;
+                messageDiv.textContent = content;
+                messagesDiv.appendChild(messageDiv);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            },
+
+            async sendMessage() {
+                const input = document.getElementById('chatInput');
+                const message = input.value.trim();
+
+                if (!message) return;
+
+                const apiKey = document.getElementById('apiKey').value;
+                const apiUrl = document.getElementById('apiUrl').value;
+                const modelName = document.getElementById('modelName').value;
+
+                if (!apiKey) {
+                    alert('Please enter your API key in the settings');
+                    return;
+                }
+
+                input.value = '';
+                this.addMessage('user', message);
+
+                this.messages.push({
+                    role: 'user',
+                    content: message
+                });
+
+                const sendButton = document.getElementById('sendChat');
+                sendButton.disabled = true;
+                sendButton.textContent = 'Thinking...';
+
+                try {
+                    await this.callLLM(apiKey, apiUrl, modelName);
+                } catch (error) {
+                    this.addMessage('system', `Error: ${error.message}`);
+                } finally {
+                    sendButton.disabled = false;
+                    sendButton.textContent = 'Send';
+                }
+            },
+
+            async callLLM(apiKey, apiUrl, modelName) {
+                const tools = [
+                    {
+                        type: 'function',
+                        function: {
+                            name: 'color_days',
+                            description: 'Color specific days on the calendar. Can color single days, multiple days, or days matching a pattern.',
+                            parameters: {
+                                type: 'object',
+                                properties: {
+                                    dates: {
+                                        type: 'array',
+                                        items: { type: 'string' },
+                                        description: 'Array of dates in YYYY-MM-DD format to color'
+                                    },
+                                    color: {
+                                        type: 'string',
+                                        description: 'Hex color code (e.g., #ff6b6b, #4ecdc4)'
+                                    },
+                                    pattern: {
+                                        type: 'string',
+                                        enum: ['all_mondays', 'all_tuesdays', 'all_wednesdays', 'all_thursdays', 'all_fridays', 'all_saturdays', 'all_sundays', 'weekdays', 'weekends'],
+                                        description: 'Optional: Apply color to all days matching this pattern'
+                                    }
+                                },
+                                required: ['color']
+                            }
+                        }
+                    },
+                    {
+                        type: 'function',
+                        function: {
+                            name: 'get_colored_days',
+                            description: 'Get all currently colored days and their colors',
+                            parameters: {
+                                type: 'object',
+                                properties: {}
+                            }
+                        }
+                    },
+                    {
+                        type: 'function',
+                        function: {
+                            name: 'clear_days',
+                            description: 'Clear colors from specific days or all days',
+                            parameters: {
+                                type: 'object',
+                                properties: {
+                                    dates: {
+                                        type: 'array',
+                                        items: { type: 'string' },
+                                        description: 'Array of dates to clear. If empty, clears all days.'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ];
+
+                const systemMessage = {
+                    role: 'system',
+                    content: `You are a helpful calendar assistant. You can help users color days on their 2026 calendar.
+
+Available colors and their common names:
+- #ff6b6b (red/coral)
+- #4ecdc4 (turquoise/cyan)
+- #45b7d1 (blue)
+- #96ceb4 (mint/green)
+- #ffeaa7 (yellow)
+- #dfe6e9 (light gray)
+- #a29bfe (purple/lavender)
+- #fd79a8 (pink)
+- #fdcb6e (orange)
+- #6c5ce7 (indigo)
+
+When users ask to color days:
+1. Use the color_days function with appropriate dates and colors
+2. For pattern requests like "all Mondays", use the pattern parameter
+3. Be helpful and confirm what you're doing
+
+Current date: 2026-01-17`
+                };
+
+                let response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`,
+                        'HTTP-Referer': window.location.href,
+                        'X-Title': 'Calendar AI Planner'
+                    },
+                    body: JSON.stringify({
+                        model: modelName || 'anthropic/claude-3.5-sonnet',
+                        messages: [systemMessage, ...this.messages],
+                        tools: tools,
+                        tool_choice: 'auto'
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API request failed: ${response.status} - ${errorText}`);
+                }
+
+                let data = await response.json();
+                let assistantMessage = data.choices[0].message;
+
+                // Handle tool calls
+                while (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
+                    this.messages.push(assistantMessage);
+
+                    for (const toolCall of assistantMessage.tool_calls) {
+                        const functionName = toolCall.function.name;
+                        const functionArgs = JSON.parse(toolCall.function.arguments);
+
+                        const result = this.executeToolCall(functionName, functionArgs);
+
+                        this.messages.push({
+                            role: 'tool',
+                            tool_call_id: toolCall.id,
+                            content: JSON.stringify(result)
+                        });
+                    }
+
+                    // Call API again with tool results
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`,
+                            'HTTP-Referer': window.location.href,
+                            'X-Title': 'Calendar AI Planner'
+                        },
+                        body: JSON.stringify({
+                            model: modelName || 'anthropic/claude-3.5-sonnet',
+                            messages: [systemMessage, ...this.messages],
+                            tools: tools,
+                            tool_choice: 'auto'
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API request failed: ${response.status}`);
+                    }
+
+                    data = await response.json();
+                    assistantMessage = data.choices[0].message;
+                }
+
+                this.messages.push(assistantMessage);
+                this.addMessage('assistant', assistantMessage.content);
+            },
+
+            executeToolCall(functionName, args) {
+                if (functionName === 'color_days') {
+                    return this.colorDays(args);
+                } else if (functionName === 'get_colored_days') {
+                    return this.getColoredDays();
+                } else if (functionName === 'clear_days') {
+                    return this.clearDays(args);
+                }
+            },
+
+            colorDays(args) {
+                const { dates, color, pattern } = args;
+                let affectedDates = [];
+
+                if (pattern) {
+                    // Apply pattern
+                    const dayMap = {
+                        'all_mondays': 1,
+                        'all_tuesdays': 2,
+                        'all_wednesdays': 3,
+                        'all_thursdays': 4,
+                        'all_fridays': 5,
+                        'all_saturdays': 6,
+                        'all_sundays': 0
+                    };
+
+                    for (let month = 0; month < 12; month++) {
+                        const daysInMonth = new Date(calendar.year, month + 1, 0).getDate();
+                        for (let day = 1; day <= daysInMonth; day++) {
+                            const date = new Date(calendar.year, month, day);
+                            const dateStr = `${calendar.year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                            let shouldColor = false;
+
+                            if (pattern.startsWith('all_')) {
+                                const targetDay = dayMap[pattern];
+                                shouldColor = date.getDay() === targetDay;
+                            } else if (pattern === 'weekdays') {
+                                shouldColor = date.getDay() >= 1 && date.getDay() <= 5;
+                            } else if (pattern === 'weekends') {
+                                shouldColor = date.getDay() === 0 || date.getDay() === 6;
+                            }
+
+                            if (shouldColor) {
+                                calendar.setDayColor(dateStr, color);
+                                affectedDates.push(dateStr);
+                            }
+                        }
+                    }
+                } else if (dates && dates.length > 0) {
+                    // Color specific dates
+                    dates.forEach(dateStr => {
+                        calendar.setDayColor(dateStr, color);
+                        affectedDates.push(dateStr);
+                    });
+                }
+
+                return {
+                    success: true,
+                    message: `Colored ${affectedDates.length} days with ${color}`,
+                    affected_dates: affectedDates.slice(0, 10) // Return first 10 for brevity
+                };
+            },
+
+            getColoredDays() {
+                return {
+                    colored_days: calendar.coloredDays,
+                    total_count: Object.keys(calendar.coloredDays).length
+                };
+            },
+
+            clearDays(args) {
+                const { dates } = args;
+
+                if (!dates || dates.length === 0) {
+                    const count = Object.keys(calendar.coloredDays).length;
+                    calendar.coloredDays = {};
+                    calendar.saveToStorage();
+                    calendar.renderCalendar();
+                    return {
+                        success: true,
+                        message: `Cleared all ${count} colored days`
+                    };
+                } else {
+                    dates.forEach(dateStr => {
+                        delete calendar.coloredDays[dateStr];
+                    });
+                    calendar.saveToStorage();
+                    calendar.renderCalendar();
+                    return {
+                        success: true,
+                        message: `Cleared ${dates.length} days`,
+                        cleared_dates: dates
+                    };
+                }
+            }
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            calendar.init();
+            chat.init();
+        });
+    </script>
+</body>
+</html>
