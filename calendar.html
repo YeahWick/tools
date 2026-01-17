@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Calendar</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        /* Calendar Section */
+        .calendar-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+            max-height: 100vh;
+            padding-right: 10px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .calendar-header h1 {
+            font-size: 1.8rem;
+            color: #fff;
+        }
+
+        .year-nav {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .year-nav button {
+            background: #16213e;
+            border: 1px solid #0f3460;
+            color: #eee;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .year-nav button:hover {
+            background: #0f3460;
+        }
+
+        .year-nav span {
+            font-size: 1.2rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .months-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .month-card {
+            background: #16213e;
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #0f3460;
+        }
+
+        .month-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #e94560;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            margin-bottom: 5px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #888;
+            padding: 5px 0;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #1a1a2e;
+            position: relative;
+        }
+
+        .day:hover {
+            transform: scale(1.1);
+            z-index: 1;
+        }
+
+        .day.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .day.today {
+            border: 2px solid #e94560;
+        }
+
+        .day.selected {
+            box-shadow: 0 0 0 2px #fff;
+        }
+
+        /* Color Classes */
+        .day.color-red { background: #e74c3c; color: #fff; }
+        .day.color-blue { background: #3498db; color: #fff; }
+        .day.color-green { background: #27ae60; color: #fff; }
+        .day.color-yellow { background: #f1c40f; color: #333; }
+        .day.color-purple { background: #9b59b6; color: #fff; }
+        .day.color-orange { background: #e67e22; color: #fff; }
+        .day.color-pink { background: #e91e63; color: #fff; }
+        .day.color-cyan { background: #00bcd4; color: #fff; }
+        .day.color-lime { background: #cddc39; color: #333; }
+        .day.color-indigo { background: #3f51b5; color: #fff; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 100vh;
+        }
+
+        /* Controls Panel */
+        .controls-panel {
+            background: #16213e;
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #0f3460;
+        }
+
+        .controls-panel h3 {
+            margin-bottom: 15px;
+            color: #e94560;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        .control-group select,
+        .control-group input {
+            width: 100%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #0f3460;
+            background: #1a1a2e;
+            color: #eee;
+            font-size: 0.9rem;
+        }
+
+        .color-picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .color-swatch:hover,
+        .color-swatch.active {
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #c73e54;
+        }
+
+        .btn-secondary {
+            background: #0f3460;
+            color: #eee;
+        }
+
+        .btn-secondary:hover {
+            background: #1a4a7a;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* Chat Panel */
+        .chat-panel {
+            background: #16213e;
+            border-radius: 10px;
+            border: 1px solid #0f3460;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 300px;
+            max-height: 50vh;
+        }
+
+        .chat-header {
+            padding: 15px;
+            border-bottom: 1px solid #0f3460;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h3 {
+            color: #e94560;
+        }
+
+        .settings-btn {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+        }
+
+        .settings-btn:hover {
+            color: #eee;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            padding: 10px 15px;
+            border-radius: 10px;
+            max-width: 90%;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .message.user {
+            background: #0f3460;
+            align-self: flex-end;
+        }
+
+        .message.assistant {
+            background: #2a2a4a;
+            align-self: flex-start;
+        }
+
+        .message.system {
+            background: #3a3a2a;
+            align-self: center;
+            font-style: italic;
+            font-size: 0.8rem;
+        }
+
+        .message.tool {
+            background: #1a3a2a;
+            align-self: flex-start;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        .chat-input {
+            padding: 15px;
+            border-top: 1px solid #0f3460;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #0f3460;
+            background: #1a1a2e;
+            color: #eee;
+        }
+
+        .chat-input button {
+            padding: 10px 20px;
+        }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            display: none;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #16213e;
+            border-radius: 10px;
+            padding: 25px;
+            width: 450px;
+            max-width: 90vw;
+            border: 1px solid #0f3460;
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        .modal .control-group {
+            margin-bottom: 20px;
+        }
+
+        .modal .btn-group {
+            justify-content: flex-end;
+        }
+
+        /* Repeat Rules List */
+        .rules-list {
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .rule-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            background: #1a1a2e;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+        }
+
+        .rule-item button {
+            background: #e74c3c;
+            border: none;
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #888;
+            border-radius: 50%;
+            border-top-color: #e94560;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a2e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #0f3460;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1a4a7a;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="calendar-section">
+            <div class="calendar-header">
+                <h1>AI Calendar</h1>
+                <div class="year-nav">
+                    <button onclick="changeYear(-1)">&lt;</button>
+                    <span id="currentYear"></span>
+                    <button onclick="changeYear(1)">&gt;</button>
+                </div>
+            </div>
+            <div class="months-grid" id="monthsGrid"></div>
+        </div>
+
+        <div class="sidebar">
+            <div class="controls-panel">
+                <h3>Manual Selection</h3>
+                <div class="control-group">
+                    <label>Selected Color</label>
+                    <div class="color-picker" id="colorPicker"></div>
+                </div>
+                <div class="control-group">
+                    <label>Click on any day to apply the selected color</label>
+                </div>
+
+                <h3 style="margin-top: 20px;">Repeat Rules</h3>
+                <div class="control-group">
+                    <label>Frequency</label>
+                    <select id="repeatFrequency">
+                        <option value="weekly">Weekly</option>
+                        <option value="fortnightly">Fortnightly</option>
+                        <option value="monthly">Monthly (same day of week)</option>
+                        <option value="monthly-date">Monthly (same date)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Day of Week</label>
+                    <select id="repeatDay">
+                        <option value="0">Sunday</option>
+                        <option value="1">Monday</option>
+                        <option value="2">Tuesday</option>
+                        <option value="3">Wednesday</option>
+                        <option value="4">Thursday</option>
+                        <option value="5">Friday</option>
+                        <option value="6">Saturday</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Start Date</label>
+                    <input type="date" id="repeatStartDate">
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="addRepeatRule()">Add Rule</button>
+                    <button class="btn btn-secondary" onclick="clearAllColors()">Clear All</button>
+                </div>
+                <div class="rules-list" id="rulesList"></div>
+            </div>
+
+            <div class="chat-panel">
+                <div class="chat-header">
+                    <h3>AI Assistant</h3>
+                    <button class="settings-btn" onclick="openSettings()">⚙️</button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message system">
+                        AI assistant can help you manage your calendar. Try: "Mark every Monday as blue" or "Color March 15th red"
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="Ask the AI to color days..." onkeypress="handleChatKeypress(event)">
+                    <button class="btn btn-primary" onclick="sendMessage()" id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h2>API Settings</h2>
+            <div class="control-group">
+                <label>API URL</label>
+                <input type="text" id="apiUrl" placeholder="https://openrouter.ai/api/v1/chat/completions">
+            </div>
+            <div class="control-group">
+                <label>Model</label>
+                <input type="text" id="modelName" placeholder="anthropic/claude-3.5-sonnet">
+            </div>
+            <div class="control-group">
+                <label>API Key</label>
+                <input type="password" id="apiKey" placeholder="Enter your API key">
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="closeSettings()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentYear = new Date().getFullYear();
+        let selectedColor = 'red';
+        let dayColors = {}; // { 'YYYY-MM-DD': 'color' }
+        let repeatRules = []; // { frequency, dayOfWeek, startDate, color }
+        let chatHistory = [];
+        let isLoading = false;
+
+        // Available colors
+        const colors = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan', 'lime', 'indigo'];
+
+        // Month names
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                           'July', 'August', 'September', 'October', 'November', 'December'];
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        // Tools definition for the LLM
+        const tools = [
+            {
+                type: "function",
+                function: {
+                    name: "set_day_color",
+                    description: "Set the color of a specific day on the calendar",
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            date: {
+                                type: "string",
+                                description: "The date in YYYY-MM-DD format"
+                            },
+                            color: {
+                                type: "string",
+                                enum: colors,
+                                description: "The color to apply to the day"
+                            }
+                        },
+                        required: ["date", "color"]
+                    }
+                }
+            },
+            {
+                type: "function",
+                function: {
+                    name: "set_date_range_color",
+                    description: "Set the color for a range of dates",
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            start_date: {
+                                type: "string",
+                                description: "Start date in YYYY-MM-DD format"
+                            },
+                            end_date: {
+                                type: "string",
+                                description: "End date in YYYY-MM-DD format"
+                            },
+                            color: {
+                                type: "string",
+                                enum: colors,
+                                description: "The color to apply"
+                            }
+                        },
+                        required: ["start_date", "end_date", "color"]
+                    }
+                }
+            },
+            {
+                type: "function",
+                function: {
+                    name: "set_recurring_color",
+                    description: "Set a recurring color pattern for days",
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            frequency: {
+                                type: "string",
+                                enum: ["weekly", "fortnightly", "monthly"],
+                                description: "How often the pattern repeats"
+                            },
+                            day_of_week: {
+                                type: "integer",
+                                minimum: 0,
+                                maximum: 6,
+                                description: "Day of week (0=Sunday, 1=Monday, ..., 6=Saturday)"
+                            },
+                            color: {
+                                type: "string",
+                                enum: colors,
+                                description: "The color to apply"
+                            },
+                            start_date: {
+                                type: "string",
+                                description: "Optional start date in YYYY-MM-DD format"
+                            }
+                        },
+                        required: ["frequency", "day_of_week", "color"]
+                    }
+                }
+            },
+            {
+                type: "function",
+                function: {
+                    name: "clear_day_color",
+                    description: "Remove the color from a specific day",
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            date: {
+                                type: "string",
+                                description: "The date in YYYY-MM-DD format"
+                            }
+                        },
+                        required: ["date"]
+                    }
+                }
+            },
+            {
+                type: "function",
+                function: {
+                    name: "clear_all_colors",
+                    description: "Remove all colors from the calendar",
+                    parameters: {
+                        type: "object",
+                        properties: {}
+                    }
+                }
+            },
+            {
+                type: "function",
+                function: {
+                    name: "get_calendar_state",
+                    description: "Get the current state of colored days on the calendar",
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            month: {
+                                type: "integer",
+                                minimum: 1,
+                                maximum: 12,
+                                description: "Optional: specific month to query (1-12)"
+                            }
+                        }
+                    }
+                }
+            }
+        ];
+
+        // Initialize
+        function init() {
+            loadSettings();
+            loadCalendarState();
+            renderColorPicker();
+            renderCalendar();
+            renderRulesList();
+            document.getElementById('repeatStartDate').valueAsDate = new Date();
+        }
+
+        // Render color picker
+        function renderColorPicker() {
+            const picker = document.getElementById('colorPicker');
+            picker.innerHTML = colors.map(color =>
+                `<div class="color-swatch ${color === selectedColor ? 'active' : ''}"
+                     style="background: ${getColorHex(color)}"
+                     onclick="selectColor('${color}')"
+                     title="${color}"></div>`
+            ).join('');
+        }
+
+        function getColorHex(color) {
+            const colorMap = {
+                red: '#e74c3c', blue: '#3498db', green: '#27ae60', yellow: '#f1c40f',
+                purple: '#9b59b6', orange: '#e67e22', pink: '#e91e63', cyan: '#00bcd4',
+                lime: '#cddc39', indigo: '#3f51b5'
+            };
+            return colorMap[color] || '#888';
+        }
+
+        function selectColor(color) {
+            selectedColor = color;
+            renderColorPicker();
+        }
+
+        // Calendar rendering
+        function renderCalendar() {
+            document.getElementById('currentYear').textContent = currentYear;
+            const grid = document.getElementById('monthsGrid');
+            grid.innerHTML = '';
+
+            for (let month = 0; month < 12; month++) {
+                const card = document.createElement('div');
+                card.className = 'month-card';
+                card.innerHTML = `
+                    <div class="month-name">${monthNames[month]}</div>
+                    <div class="weekdays">
+                        ${dayNames.map(d => `<div class="weekday">${d}</div>`).join('')}
+                    </div>
+                    <div class="days-grid" id="month-${month}"></div>
+                `;
+                grid.appendChild(card);
+                renderMonth(month);
+            }
+        }
+
+        function renderMonth(month) {
+            const container = document.getElementById(`month-${month}`);
+            const firstDay = new Date(currentYear, month, 1).getDay();
+            const daysInMonth = new Date(currentYear, month + 1, 0).getDate();
+            const today = new Date();
+
+            let html = '';
+
+            // Empty cells for days before the first
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="day empty"></div>';
+            }
+
+            // Days of the month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = formatDate(currentYear, month, day);
+                const color = getDayColor(dateStr);
+                const isToday = today.getFullYear() === currentYear &&
+                               today.getMonth() === month &&
+                               today.getDate() === day;
+
+                html += `<div class="day ${color ? 'color-' + color : ''} ${isToday ? 'today' : ''}"
+                             data-date="${dateStr}"
+                             onclick="toggleDayColor('${dateStr}')">${day}</div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function formatDate(year, month, day) {
+            return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+
+        function getDayColor(dateStr) {
+            // Check direct assignment first
+            if (dayColors[dateStr]) {
+                return dayColors[dateStr];
+            }
+
+            // Check repeat rules
+            const date = new Date(dateStr);
+            for (const rule of repeatRules) {
+                if (matchesRule(date, rule)) {
+                    return rule.color;
+                }
+            }
+
+            return null;
+        }
+
+        function matchesRule(date, rule) {
+            const startDate = new Date(rule.startDate);
+            if (date < startDate) return false;
+
+            const dayOfWeek = date.getDay();
+            if (rule.frequency === 'monthly-date') {
+                return date.getDate() === startDate.getDate();
+            }
+
+            if (dayOfWeek !== rule.dayOfWeek) return false;
+
+            if (rule.frequency === 'weekly') {
+                return true;
+            } else if (rule.frequency === 'fortnightly') {
+                const diffTime = date - startDate;
+                const diffWeeks = Math.floor(diffTime / (7 * 24 * 60 * 60 * 1000));
+                return diffWeeks % 2 === 0;
+            } else if (rule.frequency === 'monthly') {
+                // Same week of month
+                const startWeek = Math.floor((startDate.getDate() - 1) / 7);
+                const dateWeek = Math.floor((date.getDate() - 1) / 7);
+                return startWeek === dateWeek;
+            }
+
+            return false;
+        }
+
+        function toggleDayColor(dateStr) {
+            if (dayColors[dateStr] === selectedColor) {
+                delete dayColors[dateStr];
+            } else {
+                dayColors[dateStr] = selectedColor;
+            }
+            saveCalendarState();
+            renderCalendar();
+        }
+
+        function changeYear(delta) {
+            currentYear += delta;
+            renderCalendar();
+        }
+
+        // Repeat rules
+        function addRepeatRule() {
+            const frequency = document.getElementById('repeatFrequency').value;
+            const dayOfWeek = parseInt(document.getElementById('repeatDay').value);
+            const startDate = document.getElementById('repeatStartDate').value;
+
+            if (!startDate) {
+                alert('Please select a start date');
+                return;
+            }
+
+            repeatRules.push({
+                frequency,
+                dayOfWeek,
+                startDate,
+                color: selectedColor
+            });
+
+            saveCalendarState();
+            renderRulesList();
+            renderCalendar();
+        }
+
+        function removeRule(index) {
+            repeatRules.splice(index, 1);
+            saveCalendarState();
+            renderRulesList();
+            renderCalendar();
+        }
+
+        function renderRulesList() {
+            const list = document.getElementById('rulesList');
+            list.innerHTML = repeatRules.map((rule, index) => {
+                const dayName = dayNames[rule.dayOfWeek];
+                return `<div class="rule-item">
+                    <span style="color: ${getColorHex(rule.color)}">●</span>
+                    ${rule.frequency} ${dayName} from ${rule.startDate}
+                    <button onclick="removeRule(${index})">×</button>
+                </div>`;
+            }).join('');
+        }
+
+        function clearAllColors() {
+            dayColors = {};
+            repeatRules = [];
+            saveCalendarState();
+            renderRulesList();
+            renderCalendar();
+        }
+
+        // Storage
+        function saveCalendarState() {
+            localStorage.setItem('calendarDayColors', JSON.stringify(dayColors));
+            localStorage.setItem('calendarRepeatRules', JSON.stringify(repeatRules));
+        }
+
+        function loadCalendarState() {
+            try {
+                dayColors = JSON.parse(localStorage.getItem('calendarDayColors')) || {};
+                repeatRules = JSON.parse(localStorage.getItem('calendarRepeatRules')) || [];
+            } catch (e) {
+                dayColors = {};
+                repeatRules = [];
+            }
+        }
+
+        function loadSettings() {
+            document.getElementById('apiUrl').value = localStorage.getItem('apiUrl') || 'https://openrouter.ai/api/v1/chat/completions';
+            document.getElementById('modelName').value = localStorage.getItem('modelName') || 'anthropic/claude-3.5-sonnet';
+            document.getElementById('apiKey').value = localStorage.getItem('apiKey') || '';
+        }
+
+        function saveSettings() {
+            localStorage.setItem('apiUrl', document.getElementById('apiUrl').value);
+            localStorage.setItem('modelName', document.getElementById('modelName').value);
+            localStorage.setItem('apiKey', document.getElementById('apiKey').value);
+            closeSettings();
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        // Chat functions
+        function addMessage(content, type) {
+            const messages = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            div.textContent = content;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function handleChatKeypress(event) {
+            if (event.key === 'Enter' && !isLoading) {
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message || isLoading) return;
+
+            const apiKey = localStorage.getItem('apiKey');
+            const apiUrl = localStorage.getItem('apiUrl') || 'https://openrouter.ai/api/v1/chat/completions';
+            const model = localStorage.getItem('modelName') || 'anthropic/claude-3.5-sonnet';
+
+            if (!apiKey) {
+                addMessage('Please configure your API key in settings (⚙️)', 'system');
+                return;
+            }
+
+            input.value = '';
+            addMessage(message, 'user');
+            isLoading = true;
+            document.getElementById('sendBtn').innerHTML = '<span class="loading"></span>';
+
+            const systemPrompt = `You are a helpful calendar assistant. The current year being displayed is ${currentYear}. Today's date is ${new Date().toISOString().split('T')[0]}.
+
+You have access to tools to manage calendar colors. Available colors are: ${colors.join(', ')}.
+
+When the user asks to color or mark days, use the appropriate tool. For example:
+- "Mark every Monday as blue" -> use set_recurring_color with frequency="weekly", day_of_week=1, color="blue"
+- "Color March 15th red" -> use set_day_color with the correct date
+- "Mark the first week of April green" -> use set_date_range_color
+
+Always confirm what action you took after using a tool.`;
+
+            chatHistory.push({ role: 'user', content: message });
+
+            try {
+                let response = await callLLM(apiUrl, apiKey, model, systemPrompt, chatHistory);
+
+                // Process tool calls if any
+                while (response.tool_calls && response.tool_calls.length > 0) {
+                    const toolResults = [];
+
+                    for (const toolCall of response.tool_calls) {
+                        const result = executeToolCall(toolCall);
+                        addMessage(`Tool: ${toolCall.function.name}\n${JSON.stringify(result, null, 2)}`, 'tool');
+                        toolResults.push({
+                            role: 'tool',
+                            tool_call_id: toolCall.id,
+                            content: JSON.stringify(result)
+                        });
+                    }
+
+                    // Add assistant message with tool calls
+                    chatHistory.push({
+                        role: 'assistant',
+                        content: response.content || '',
+                        tool_calls: response.tool_calls
+                    });
+
+                    // Add tool results
+                    chatHistory.push(...toolResults);
+
+                    // Get next response
+                    response = await callLLM(apiUrl, apiKey, model, systemPrompt, chatHistory);
+                }
+
+                if (response.content) {
+                    addMessage(response.content, 'assistant');
+                    chatHistory.push({ role: 'assistant', content: response.content });
+                }
+
+            } catch (error) {
+                console.error('API Error:', error);
+                addMessage(`Error: ${error.message}`, 'system');
+            }
+
+            isLoading = false;
+            document.getElementById('sendBtn').textContent = 'Send';
+        }
+
+        async function callLLM(apiUrl, apiKey, model, systemPrompt, messages) {
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`,
+                    'HTTP-Referer': window.location.href,
+                    'X-Title': 'AI Calendar'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        { role: 'system', content: systemPrompt },
+                        ...messages
+                    ],
+                    tools: tools,
+                    tool_choice: 'auto'
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.text();
+                throw new Error(`API request failed: ${response.status} - ${error}`);
+            }
+
+            const data = await response.json();
+            return data.choices[0].message;
+        }
+
+        function executeToolCall(toolCall) {
+            const name = toolCall.function.name;
+            const args = JSON.parse(toolCall.function.arguments);
+
+            switch (name) {
+                case 'set_day_color':
+                    dayColors[args.date] = args.color;
+                    saveCalendarState();
+                    renderCalendar();
+                    return { success: true, message: `Set ${args.date} to ${args.color}` };
+
+                case 'set_date_range_color':
+                    let count = 0;
+                    const start = new Date(args.start_date);
+                    const end = new Date(args.end_date);
+                    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                        const dateStr = d.toISOString().split('T')[0];
+                        dayColors[dateStr] = args.color;
+                        count++;
+                    }
+                    saveCalendarState();
+                    renderCalendar();
+                    return { success: true, message: `Colored ${count} days from ${args.start_date} to ${args.end_date} as ${args.color}` };
+
+                case 'set_recurring_color':
+                    const startDate = args.start_date || new Date().toISOString().split('T')[0];
+                    repeatRules.push({
+                        frequency: args.frequency,
+                        dayOfWeek: args.day_of_week,
+                        startDate: startDate,
+                        color: args.color
+                    });
+                    saveCalendarState();
+                    renderRulesList();
+                    renderCalendar();
+                    return { success: true, message: `Added ${args.frequency} rule for ${dayNames[args.day_of_week]} in ${args.color}` };
+
+                case 'clear_day_color':
+                    delete dayColors[args.date];
+                    saveCalendarState();
+                    renderCalendar();
+                    return { success: true, message: `Cleared color from ${args.date}` };
+
+                case 'clear_all_colors':
+                    dayColors = {};
+                    repeatRules = [];
+                    saveCalendarState();
+                    renderRulesList();
+                    renderCalendar();
+                    return { success: true, message: 'Cleared all colors and rules' };
+
+                case 'get_calendar_state':
+                    let coloredDays = { ...dayColors };
+                    if (args.month) {
+                        coloredDays = Object.fromEntries(
+                            Object.entries(dayColors).filter(([date]) => {
+                                const m = parseInt(date.split('-')[1]);
+                                return m === args.month;
+                            })
+                        );
+                    }
+                    return {
+                        colored_days: coloredDays,
+                        repeat_rules: repeatRules,
+                        current_year: currentYear
+                    };
+
+                default:
+                    return { error: `Unknown tool: ${name}` };
+            }
+        }
+
+        // Close modal on outside click
+        document.getElementById('settingsModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeSettings();
+            }
+        });
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
